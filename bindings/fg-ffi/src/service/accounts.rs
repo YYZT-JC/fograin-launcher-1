@@ -32,6 +32,19 @@ impl Service {
         }))
     }
 
+    pub(super) fn accounts_replace_offline(&self, params: &Value) -> Result<Value> {
+        let request: AccountRenameRequest = from_value(params)?;
+        let name = request.name.trim();
+        let mut store = self.accounts.lock().expect("accounts poisoned");
+        let account = store.replace_offline(request.id.as_deref(), name)?.clone();
+        store.save()?;
+        let selected = store.selected_id().unwrap_or_default().to_string();
+        Ok(json!({
+            "account": AccountRow::from_account(&account, &selected),
+            "selectedId": selected,
+        }))
+    }
+
     pub(super) fn accounts_select(&self, params: &Value) -> Result<Value> {
         let request: IdRequest = from_value(params)?;
         let mut store = self.accounts.lock().expect("accounts poisoned");
@@ -281,6 +294,7 @@ impl Service {
         username: Option<&str>,
     ) -> Result<AuthSession> {
         if let Some(username) = username.map(str::trim).filter(|name| !name.is_empty()) {
+            fg_auth::moderation::validate_game_name(&self.root, username)?;
             return Ok(AuthSession::offline(&OfflineAccount::new(username)?));
         }
 
@@ -303,7 +317,17 @@ impl Service {
         };
 
         match account.kind {
-            AccountKind::Offline => account.session(None),
+            AccountKind::Offline => {
+                let config = self.config()?;
+                if config.general.default_display_account == fg_core::DisplayAccount::Community {
+                    let community_id = config.general.community_id.trim();
+                    if !community_id.is_empty() {
+                        fg_auth::moderation::validate_game_name(&self.root, community_id)?;
+                        return Ok(AuthSession::offline(&OfflineAccount::new(community_id)?));
+                    }
+                }
+                account.session(None)
+            }
             AccountKind::Yggdrasil => {
                 let refreshed = account.ensure_valid(&self.yggdrasil_client()?).await?;
                 {

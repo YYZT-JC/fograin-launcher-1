@@ -19,7 +19,7 @@ use std::{
 use fg_core::{Error, ErrorKind, Result, now_ms, write_atomic};
 use serde::{Deserialize, Serialize};
 
-use crate::offline::{AccountKind, OfflineAccount, validate_name};
+use crate::offline::{AccountKind, OfflineAccount};
 use crate::session::{AuthSession, AuthlibInjector};
 use crate::yggdrasil::{AuthResponse, YggdrasilClient, YggdrasilProfile, YggdrasilServer};
 
@@ -318,7 +318,7 @@ impl AccountStore {
     pub fn load_or_default(root: &Path, fallback_name: &str) -> Result<Self> {
         let mut store = Self::load(root)?;
         if store.accounts.is_empty() {
-            let name = if validate_name(fallback_name).is_ok() {
+            let name = if crate::moderation::validate_game_name(root, fallback_name).is_ok() {
                 fallback_name
             } else {
                 "Steve"
@@ -417,6 +417,7 @@ impl AccountStore {
     ///
     /// See [`OfflineAccount::new`].
     pub fn add_offline(&mut self, name: &str) -> Result<&Account> {
+        crate::moderation::validate_game_name(&self.root, name)?;
         let account = Account::offline(name)?;
         let id = account.id.clone();
         if self.account(&id).is_none() {
@@ -426,6 +427,66 @@ impl AccountStore {
         Ok(self
             .account(&id)
             .expect("account was inserted or already present"))
+    }
+
+    /// Replaces an offline account name and recomputes its offline UUID.
+    ///
+    /// `id` selects a specific row; `None` uses the selected offline account,
+    /// then the first offline row, and finally creates a new offline account.
+    /// When another row already owns the resulting UUID, the old row is folded
+    /// into that existing account instead of creating a duplicate.
+    ///
+    /// # Errors
+    ///
+    /// Returns account validation or moderation errors when the name is
+    /// rejected.
+    pub fn replace_offline(&mut self, id: Option<&str>, name: &str) -> Result<&Account> {
+        crate::moderation::validate_game_name(&self.root, name)?;
+        let replacement = Account::offline(name)?;
+        let new_id = replacement.id.clone();
+
+        let target_index = id
+            .and_then(|wanted| {
+                self.accounts
+                    .iter()
+                    .position(|account| account.id == wanted)
+            })
+            .or_else(|| {
+                self.selected_id
+                    .as_deref()
+                    .and_then(|selected| {
+                        self.accounts
+                            .iter()
+                            .position(|account| account.id == selected)
+                    })
+                    .filter(|index| self.accounts[*index].kind == AccountKind::Offline)
+            })
+            .or_else(|| {
+                self.accounts
+                    .iter()
+                    .position(|account| account.kind == AccountKind::Offline)
+            });
+
+        let existing_new = self
+            .accounts
+            .iter()
+            .position(|account| account.id == new_id);
+        match (target_index, existing_new) {
+            (Some(target), Some(existing)) if target != existing => {
+                self.accounts.remove(target);
+            }
+            (Some(target), _) => {
+                self.accounts[target] = replacement;
+            }
+            (None, None) => {
+                self.accounts.push(replacement);
+            }
+            (None, Some(_)) => {}
+        }
+        self.selected_id = Some(new_id.clone());
+        Ok(self
+            .account(&new_id)
+            .expect("the replacement account exists after the update"))
     }
 
     /// Saves a successful Yggdrasil login and selects the account.

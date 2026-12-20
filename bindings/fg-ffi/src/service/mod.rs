@@ -19,12 +19,14 @@ mod helpers;
 mod instances;
 mod java;
 mod launch;
+mod moderation;
 mod modpacks;
 mod params;
 mod settings;
 mod tasks;
 #[cfg(test)]
 mod tests;
+mod tutorial;
 mod versions;
 mod worlds;
 
@@ -507,9 +509,16 @@ impl Service {
             "settings.set" => self.settings_set(&params).await,
             "gameConfig.get" => self.game_config_value(),
             "gameConfig.set" => self.game_config_set(&params).await,
+            "tutorial.get" => self.tutorial_get(&params),
+            "tutorial.complete" => self.tutorial_complete(),
+            "community.identity.set" => self.community_identity_set(&params),
+            "moderation.check" => self.moderation_check(&params),
+            "moderation.cloud.update" => self.moderation_cloud_update(&params).await,
+            "moderation.cloud.check" => self.moderation_cloud_check(&params).await,
 
             "accounts.list" => self.accounts_list(),
             "accounts.addOffline" => self.accounts_add_offline(&params),
+            "accounts.replaceOffline" => self.accounts_replace_offline(&params),
             "accounts.select" => self.accounts_select(&params),
             "accounts.remove" => self.accounts_remove(&params).await,
             "accounts.refresh" => self.accounts_refresh(&params).await,

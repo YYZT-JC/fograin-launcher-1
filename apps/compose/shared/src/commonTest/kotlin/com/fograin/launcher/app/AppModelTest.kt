@@ -128,6 +128,47 @@ class AppModelTest {
     }
 
     @Test
+    fun tutorialLoadsAndBackClosesIt() = runTest {
+        val model = model(backgroundScope)
+        runCurrent()
+
+        model.tutorial.open()
+        runCurrent()
+        val tutorial = model.state.value.tutorial
+        assertTrue(tutorial.open)
+        val guide = assertNotNull(tutorial.guide)
+        assertEquals("下载并安装游戏", guide.steps.first().title)
+        assertTrue(model.canGoBack())
+
+        model.back()
+        assertFalse(model.state.value.tutorial.open)
+    }
+
+    @Test
+    fun communityNamePromptReplacesOfflineNameAndSwitchesSource() = runTest {
+        val core = FakeCore()
+        val model = AppModel.create(
+            core = core,
+            platform = FakePlatform().services,
+            scope = backgroundScope,
+        )
+        runCurrent()
+        model.setState {
+            it.copy(
+                offlineNamePrompt = "Community1",
+                defaultDisplayAccount = com.fograin.launcher.settings.DefaultDisplayAccount.LAUNCHER,
+            )
+        }
+
+        model.account.confirmCommunityNamePrompt()
+        runCurrent()
+
+        assertNull(model.state.value.offlineNamePrompt)
+        assertTrue(core.rpcCalls.contains("accounts.replaceOffline"))
+        assertTrue(core.rpcCalls.contains("settings.set"))
+    }
+
+    @Test
     fun backDismissesInstancePagesBeforeLeavingDestination() = runTest {
         val model = model(backgroundScope)
         runCurrent()

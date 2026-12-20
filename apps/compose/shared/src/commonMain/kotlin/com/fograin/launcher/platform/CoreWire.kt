@@ -196,6 +196,64 @@ data class CoreAppSnapshot(
     val instanceCount: Int = 0,
 )
 
+/** Optional action inside a tutorial step. */
+@Serializable
+data class CoreTutorialAction(
+    val id: String = "",
+    val label: String = "",
+)
+
+/** One step of the beginner guide returned by `tutorial.get`. */
+@Serializable
+data class CoreTutorialStep(
+    val id: String = "",
+    val title: String = "",
+    val body: String = "",
+    val tip: String = "",
+    val action: CoreTutorialAction? = null,
+)
+
+/** Localized beginner guide returned by `tutorial.get`. */
+@Serializable
+data class CoreTutorialGuide(
+    val language: String = "zh-Hans",
+    val title: String = "",
+    val subtitle: String = "",
+    val finishLabel: String = "",
+    val completed: Boolean = false,
+    val steps: List<CoreTutorialStep> = emptyList(),
+)
+
+/** Result of `moderation.check`. */
+@Serializable
+data class CoreModerationResult(
+    val allowed: Boolean = true,
+    val matched: List<String> = emptyList(),
+    val files: List<String> = emptyList(),
+    val wordCount: Int = 0,
+)
+
+/** Result of `moderation.cloud.update`. */
+@Serializable
+data class CoreModerationCloudUpdate(
+    val version: Int = 0,
+    val count: Int = 0,
+    val updatedAt: String? = null,
+    val source: String = "",
+    val file: String = "",
+)
+
+/** Result of `moderation.cloud.check`. */
+@Serializable
+data class CoreModerationCloudCheck(
+    val allowed: Boolean = true,
+    val matched: List<String> = emptyList(),
+    val files: List<String> = emptyList(),
+    val wordCount: Int = 0,
+    val localAllowed: Boolean = true,
+    val cloudAllowed: Boolean = true,
+)
+
 /** One row of `java.list`. */
 @Serializable
 data class CoreJavaRuntime(

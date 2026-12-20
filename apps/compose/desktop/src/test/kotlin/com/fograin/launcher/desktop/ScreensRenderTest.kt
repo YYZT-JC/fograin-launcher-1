@@ -16,12 +16,15 @@ import com.fograin.launcher.app.ExportModpackUiState
 import com.fograin.launcher.app.ExportStep
 import com.fograin.launcher.app.LibraryStage
 import com.fograin.launcher.app.ModpackUiState
+import com.fograin.launcher.app.TutorialUiState
 import com.fograin.launcher.model.DownloadsCategory
 import com.fograin.launcher.model.GameLoaderKind
 import com.fograin.launcher.platform.CoreContentInstallItem
 import com.fograin.launcher.platform.CoreExportSection
 import com.fograin.launcher.platform.CoreModpack
 import com.fograin.launcher.platform.CorePackFile
+import com.fograin.launcher.platform.CoreTutorialGuide
+import com.fograin.launcher.platform.CoreTutorialStep
 import com.fograin.launcher.platform.platformServices
 import com.fograin.launcher.settings.ThemeMode
 import com.fograin.launcher.ui.AppDestination
@@ -59,6 +62,32 @@ class ScreensRenderTest {
         model.downloads.loadVersions()
 
         val base = model.state.value
+        val tutorialState = base.copy(
+            destination = AppDestination.HOME,
+            tutorial = TutorialUiState(
+                open = true,
+                guide = CoreTutorialGuide(
+                    language = "zh-Hans",
+                    title = "新手使用教程",
+                    subtitle = "六步快速开始你的 Minecraft 之旅",
+                    finishLabel = "完成教程",
+                    steps = listOf(
+                        CoreTutorialStep(
+                            id = "download",
+                            title = "下载并安装游戏",
+                            body = "在主页点击“下载游戏”，选择 Minecraft 版本与加载器后开始安装。",
+                            tip = "安装过程中可以在下载队列查看进度、暂停或取消任务。",
+                        ),
+                        CoreTutorialStep(
+                            id = "java",
+                            title = "准备 Java 运行时",
+                            body = "启动器会自动查找系统中的 Java，缺少时下载托管运行时。",
+                            tip = "打开“设置 → Java”可以查看或手动指定 Java。",
+                        ),
+                    ),
+                ),
+            ),
+        )
         model.openJavaSettings()
         val javaPage = model.state.value
         assertTrue(javaPage.java.runtimes.isNotEmpty(), "java.list was not applied")
@@ -279,6 +308,7 @@ class ScreensRenderTest {
                 destination = AppDestination.HOME,
                 modpack = ModpackUiState(dragActive = true),
             ),
+            "tutorial-sheet" to tutorialState,
         )
 
         pages.forEach { (name, state) ->

@@ -106,6 +106,12 @@ internal class FakeCore : CoreClient {
                 """{"ok":true,"platform":"test","appVersion":"0.1.0","dataRoot":"/tmp/fograin-test","javaCount":5,"activeTasks":0,"diskFreeBytes":510000000000,"totalMemoryBytes":17179869184,"instanceCount":2}""",
             )
 
+            "tutorial.get" -> json(
+                """{"ok":true,"language":"zh-Hans","title":"新手使用教程","subtitle":"六步快速开始你的 Minecraft 之旅","finishLabel":"完成教程","completed":true,"steps":[{"id":"download","title":"下载并安装游戏","body":"在主页点击“下载游戏”开始安装。","tip":"可以在下载队列查看进度。"}]}""",
+            )
+
+            "tutorial.complete" -> json("""{"ok":true,"completed":true}""")
+
             "gameConfig.get" -> json(
                 """{"ok":true,"username":"Steve_Fog","memoryMb":6144,"java":null,"jvmArgs":"","resolution":[1920,1080],"fullscreen":false,"showLog":false,"autoCompleteResources":true}""",
             )

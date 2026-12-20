@@ -29,6 +29,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 
 @OptIn(ExperimentalTime::class)
 class CommunityActions(private val model: AppModel) {
@@ -49,6 +51,26 @@ class CommunityActions(private val model: AppModel) {
     val isEnabled: Boolean get() = gateway.isEnabled
 
     private fun nowMillis(): Long = Clock.System.now().toEpochMilliseconds()
+
+    /** Sends the active community user ID to the Rust core, or clears it on logout. */
+    private fun syncCommunityIdentity(user: CommunityUser?) {
+        val id = user?.id.orEmpty()
+        model.scope.launch {
+            runCatching {
+                model.core.rpc(
+                    "community.identity.set",
+                    buildJsonObject { put("id", id) },
+                )
+            }
+        }
+    }
+
+    /** Asks once after a fresh login whether to reuse the community ID as the offline name. */
+    private fun offerCommunityOfflineName(user: CommunityUser) {
+        val offline = model.state.value.account.accounts.firstOrNull { it.kind == "offline" }
+        if (offline == null || offline.name == user.id) return
+        model.setState { it.copy(offlineNamePrompt = user.id) }
+    }
 
     // ------------------------------------------------------------------
     // Session lifecycle
@@ -76,6 +98,7 @@ class CommunityActions(private val model: AppModel) {
                     )
                 }
                 model.showNotice("社区权限已更新，请重新登录", Notice.Tone.INFO)
+                syncCommunityIdentity(null)
             } else {
                 token = session.token
                 model.setState {
@@ -86,6 +109,7 @@ class CommunityActions(private val model: AppModel) {
                         ),
                     )
                 }
+                syncCommunityIdentity(session.user)
                 model.scope.launch { validateSession(session) }
             }
         }
@@ -105,6 +129,7 @@ class CommunityActions(private val model: AppModel) {
                     ),
                 )
             }
+            syncCommunityIdentity(user)
         } catch (error: CancellationException) {
             throw error
         } catch (error: Throwable) {
@@ -307,6 +332,8 @@ class CommunityActions(private val model: AppModel) {
             )
         }
         model.showNotice("已登录 Crystelf Lab 社区", Notice.Tone.SUCCESS)
+        syncCommunityIdentity(user)
+        offerCommunityOfflineName(user)
         if (model.state.value.destination == com.fograin.launcher.ui.AppDestination.COMMUNITY) {
             refresh()
         }
@@ -341,8 +368,10 @@ class CommunityActions(private val model: AppModel) {
                     login = CommunityLoginUiState(),
                     feeds = it.community.feeds - CommunityTab.FOLLOWING,
                 ),
+                offlineNamePrompt = null,
             )
         }
+        syncCommunityIdentity(null)
         if (currentToken != null) {
             model.scope.launch {
                 runCatching { api.revokeToken(currentToken) }
@@ -367,8 +396,10 @@ class CommunityActions(private val model: AppModel) {
                     },
                     feeds = it.community.feeds - CommunityTab.FOLLOWING,
                 ),
+                offlineNamePrompt = null,
             )
         }
+        syncCommunityIdentity(null)
         if (showNotice) {
             model.showNotice("社区登录已过期，请重新登录", Notice.Tone.WARNING)
         }

@@ -29,6 +29,79 @@ fn app_snapshot_reports_counts() {
 }
 
 #[test]
+fn community_identity_and_offline_replacement_follow_the_setting() {
+    let (dir, service) = fixture();
+    service.block_on(async {
+        service
+            .rpc("accounts.addOffline", json!({ "name": "Steve" }))
+            .await
+            .expect("offline account");
+        service
+            .rpc("community.identity.set", json!({ "id": "Community1" }))
+            .await
+            .expect("community id");
+        service
+            .rpc(
+                "settings.set",
+                json!({ "defaultDisplayAccount": "community" }),
+            )
+            .await
+            .expect("setting");
+        let session = service
+            .resolve_auth_session(None, None)
+            .await
+            .expect("launch session");
+        assert_eq!(session.name(), "Community1");
+
+        let replaced = service
+            .rpc("accounts.replaceOffline", json!({ "name": "Community1" }))
+            .await
+            .expect("replace offline");
+        assert_eq!(replaced["account"]["name"], json!("Community1"));
+
+        std::fs::write(dir.path().join("sensitive_words.txt"), "badword\n").expect("write words");
+        let rejected = service
+            .rpc("accounts.replaceOffline", json!({ "name": "badword" }))
+            .await
+            .expect_err("sensitive name");
+        assert_eq!(rejected.message_key, "error.auth.name_sensitive");
+        let check = service
+            .rpc("moderation.check", json!({ "name": "BadWord" }))
+            .await
+            .expect("check");
+        assert_eq!(check["allowed"], json!(false));
+    });
+}
+
+#[test]
+fn tutorial_guide_round_trip_marks_completion() {
+    let (_dir, service) = fixture();
+    service.block_on(async {
+        let guide = service
+            .rpc("tutorial.get", json!({ "language": "en" }))
+            .await
+            .expect("guide");
+        assert_eq!(guide["language"], json!("en"));
+        assert_eq!(guide["completed"], json!(false));
+        assert_eq!(guide["steps"].as_array().expect("steps").len(), 6);
+
+        let completed = service
+            .rpc("tutorial.complete", json!({}))
+            .await
+            .expect("complete");
+        assert_eq!(completed["completed"], json!(true));
+
+        let again = service
+            .rpc("tutorial.get", json!({ "language": "ja" }))
+            .await
+            .expect("guide again");
+        assert_eq!(again["language"], json!("ja"));
+        assert_eq!(again["completed"], json!(true));
+        assert_eq!(again["title"], json!("初心者ガイド"));
+    });
+}
+
+#[test]
 fn instances_list_round_trip() {
     let (_dir, service) = fixture();
     service.block_on(async {

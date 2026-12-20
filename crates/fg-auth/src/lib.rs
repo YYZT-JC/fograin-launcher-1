@@ -11,6 +11,7 @@
 
 pub mod account;
 pub mod injector;
+pub mod moderation;
 pub mod offline;
 pub mod session;
 pub mod yggdrasil;

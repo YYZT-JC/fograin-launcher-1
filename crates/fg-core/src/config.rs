@@ -300,14 +300,15 @@ impl Default for AppearanceConfig {
     }
 }
 
-/// Which identity the home header prefers (`[general] default_display_account`).
+/// Which name source the home header and offline launches prefer
+/// (`[general] default_display_account`).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum DisplayAccount {
-    /// Prefer the Crystelf Lab identity once signed in.
+    /// Prefer the Crystelf Lab identity and community ID once signed in.
     #[default]
     Community,
-    /// Always show the launcher's Minecraft account.
+    /// Use the launcher's Minecraft account name.
     Launcher,
 }
 
@@ -327,8 +328,12 @@ impl DisplayAccount {
 pub struct GeneralConfig {
     /// Destination shown after a cold start.
     pub initial_page: InitialPage,
-    /// Identity preference for the home header.
+    /// Name source for the home header and offline launches.
     pub default_display_account: DisplayAccount,
+    /// Community user ID cached by the client after a forum login. Offline
+    /// launches read it when [`DisplayAccount::Community`] is selected.
+    #[serde(default)]
+    pub community_id: String,
 }
 
 /// `[game]` — defaults inherited by every instance (§5.2, §8.3).
