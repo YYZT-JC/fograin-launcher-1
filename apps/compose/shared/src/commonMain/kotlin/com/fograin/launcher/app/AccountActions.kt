@@ -4,11 +4,16 @@ import com.fograin.launcher.platform.CoreAccount
 import com.fograin.launcher.platform.CoreAccountList
 import com.fograin.launcher.platform.CoreYggdrasilLoginResult
 import com.fograin.launcher.platform.decode
+import com.fograin.launcher.resources.Res
+import com.fograin.launcher.resources.account_added_notice
+import com.fograin.launcher.resources.account_community_name_replaced_notice
+import com.fograin.launcher.resources.account_renamed_notice
 import com.fograin.launcher.settings.DefaultDisplayAccount
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import org.jetbrains.compose.resources.getString
 
 /**
  * Account panel: offline accounts and third-party Yggdrasil /
@@ -187,7 +192,11 @@ class AccountActions(private val model: AppModel) {
                 )
             }
             model.showNotice(
-                if (editingId == null) "已添加离线账户 $trimmed" else "已更新离线账户名称",
+                if (editingId == null) {
+                    getString(Res.string.account_added_notice, trimmed)
+                } else {
+                    getString(Res.string.account_renamed_notice)
+                },
                 Notice.Tone.SUCCESS,
             )
         }
@@ -204,7 +213,10 @@ class AccountActions(private val model: AppModel) {
             load()
             model.setState { it.copy(offlineNamePrompt = null) }
             model.settings.setDefaultDisplayAccount(DefaultDisplayAccount.COMMUNITY)
-            model.showNotice("已将离线账户名称替换为社区 ID", Notice.Tone.SUCCESS)
+            model.showNotice(
+                getString(Res.string.account_community_name_replaced_notice),
+                Notice.Tone.SUCCESS,
+            )
         }
     }
 

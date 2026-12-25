@@ -126,12 +126,6 @@ internal fun coreErrorCopy(messageKey: String, detail: String?): String =
         "账户数据无法读取或保存，请检查数据目录权限。"
         "error.auth.name_length", "error.auth.name_characters" ->
         "玩家名称需为 3–16 位字母、数字或下划线。"
-        "error.auth.name_sensitive" -> "这个名称包含不适合使用的词语，请更换。"
-        "error.auth.words_read", "error.auth.words_parse",
-        "error.auth.words_serialize", "error.auth.words_empty" ->
-        "敏感词库无法读取或保存，请检查数据目录权限。"
-        "error.moderation.url", "error.moderation.response" ->
-        "敏感词云服务地址不正确，或服务返回了无法识别的响应。"
         "error.content.kind" -> "不支持的内容类型。"
         "error.content.source" -> "不支持的内容来源。"
         "error.content.project_id", "error.content.version_id" ->

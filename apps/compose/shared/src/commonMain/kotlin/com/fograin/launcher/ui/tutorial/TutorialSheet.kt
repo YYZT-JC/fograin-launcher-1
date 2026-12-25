@@ -2,6 +2,7 @@ package com.fograin.launcher.ui.tutorial
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -28,85 +29,165 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import com.fograin.launcher.platform.CoreTutorialGuide
-import com.fograin.launcher.platform.CoreTutorialStep
 import com.fograin.launcher.resources.Res
 import com.fograin.launcher.resources.action_close
+import com.fograin.launcher.resources.tutorial_finish
+import com.fograin.launcher.resources.tutorial_login
+import com.fograin.launcher.resources.tutorial_step_account_body
+import com.fograin.launcher.resources.tutorial_step_account_tip
+import com.fograin.launcher.resources.tutorial_step_account_title
+import com.fograin.launcher.resources.tutorial_step_content_body
+import com.fograin.launcher.resources.tutorial_step_content_tip
+import com.fograin.launcher.resources.tutorial_step_content_title
+import com.fograin.launcher.resources.tutorial_step_download_body
+import com.fograin.launcher.resources.tutorial_step_download_tip
+import com.fograin.launcher.resources.tutorial_step_download_title
+import com.fograin.launcher.resources.tutorial_step_help_body
+import com.fograin.launcher.resources.tutorial_step_help_tip
+import com.fograin.launcher.resources.tutorial_step_help_title
+import com.fograin.launcher.resources.tutorial_step_java_body
+import com.fograin.launcher.resources.tutorial_step_java_tip
+import com.fograin.launcher.resources.tutorial_step_java_title
+import com.fograin.launcher.resources.tutorial_step_launch_body
+import com.fograin.launcher.resources.tutorial_step_launch_tip
+import com.fograin.launcher.resources.tutorial_step_launch_title
+import com.fograin.launcher.resources.tutorial_subtitle
+import com.fograin.launcher.resources.tutorial_title
 import org.jetbrains.compose.resources.stringResource
 
 const val TutorialSheetTag: String = "tutorial-sheet"
 
+private data class TutorialStep(
+    val id: String,
+    val title: String,
+    val body: String,
+    val tip: String,
+    val actionLabel: String? = null,
+)
+
 /**
- * Beginner guide rendered from the steps returned by `tutorial.get`.
+ * Beginner guide rendered from the localized step resources.
  *
- * All copy, including the title and finish label, is localized by the Rust
- * core. The sheet only owns layout and the dismissal action.
+ * The sheet owns its copy in Compose resources so every locale stays in the
+ * same translation workflow as the rest of the launcher. Closing it marks the
+ * guide as completed in the core.
  */
 @Composable
 fun TutorialSheet(
-    guide: CoreTutorialGuide,
     onClose: () -> Unit,
     onLogin: () -> Unit,
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag(TutorialSheetTag)
-            .navigationBarsPadding()
-            .padding(start = 20.dp, end = 20.dp, bottom = 16.dp),
-    ) {
-        Row(verticalAlignment = Alignment.Top) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = guide.title,
-                    style = MaterialTheme.typography.titleLarge,
-                )
-                Text(
-                    text = guide.subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 2.dp),
-                )
-            }
-            IconButton(onClick = onClose) {
-                Icon(
-                    imageVector = Icons.Filled.Close,
-                    contentDescription = stringResource(Res.string.action_close),
-                )
-            }
+    val steps = tutorialSteps()
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        // Leave room for the header, finish button and drag handle; the list
+        // still scrolls on a phone in landscape instead of pushing the
+        // button off the bottom of the sheet.
+        val listMaxHeight = if (maxHeight < 610.dp) {
+            (maxHeight - 180.dp).coerceAtLeast(120.dp)
+        } else {
+            430.dp
         }
-
-        LazyColumn(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(max = 430.dp)
-                .padding(top = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+                .testTag(TutorialSheetTag)
+                .navigationBarsPadding()
+                .padding(start = 20.dp, end = 20.dp, bottom = 16.dp),
         ) {
-            itemsIndexed(
-                items = guide.steps,
-                key = { _, step -> step.id },
-            ) { index, step ->
-                TutorialStepCard(
-                    number = index + 1,
-                    step = step,
-                    onLogin = onLogin,
-                )
+            Row(verticalAlignment = Alignment.Top) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(Res.string.tutorial_title),
+                        style = MaterialTheme.typography.titleLarge,
+                    )
+                    Text(
+                        text = stringResource(Res.string.tutorial_subtitle),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 2.dp),
+                    )
+                }
+                IconButton(onClick = onClose) {
+                    Icon(
+                        imageVector = Icons.Filled.Close,
+                        contentDescription = stringResource(Res.string.action_close),
+                    )
+                }
             }
-        }
 
-        Spacer(Modifier.size(14.dp))
-        Button(
-            onClick = onClose,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Text(guide.finishLabel)
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = listMaxHeight)
+                    .padding(top = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                itemsIndexed(
+                    items = steps,
+                    key = { _, step -> step.id },
+                ) { index, step ->
+                    TutorialStepCard(
+                        number = index + 1,
+                        step = step,
+                        onLogin = onLogin,
+                    )
+                }
+            }
+
+            Spacer(Modifier.size(14.dp))
+            Button(
+                onClick = onClose,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(stringResource(Res.string.tutorial_finish))
+            }
         }
     }
 }
 
 @Composable
-private fun TutorialStepCard(number: Int, step: CoreTutorialStep, onLogin: () -> Unit) {
+private fun tutorialSteps(): List<TutorialStep> = listOf(
+    TutorialStep(
+        id = "download",
+        title = stringResource(Res.string.tutorial_step_download_title),
+        body = stringResource(Res.string.tutorial_step_download_body),
+        tip = stringResource(Res.string.tutorial_step_download_tip),
+    ),
+    TutorialStep(
+        id = "java",
+        title = stringResource(Res.string.tutorial_step_java_title),
+        body = stringResource(Res.string.tutorial_step_java_body),
+        tip = stringResource(Res.string.tutorial_step_java_tip),
+    ),
+    TutorialStep(
+        id = "account",
+        title = stringResource(Res.string.tutorial_step_account_title),
+        body = stringResource(Res.string.tutorial_step_account_body),
+        tip = stringResource(Res.string.tutorial_step_account_tip),
+        actionLabel = stringResource(Res.string.tutorial_login),
+    ),
+    TutorialStep(
+        id = "launch",
+        title = stringResource(Res.string.tutorial_step_launch_title),
+        body = stringResource(Res.string.tutorial_step_launch_body),
+        tip = stringResource(Res.string.tutorial_step_launch_tip),
+    ),
+    TutorialStep(
+        id = "content",
+        title = stringResource(Res.string.tutorial_step_content_title),
+        body = stringResource(Res.string.tutorial_step_content_body),
+        tip = stringResource(Res.string.tutorial_step_content_tip),
+    ),
+    TutorialStep(
+        id = "help",
+        title = stringResource(Res.string.tutorial_step_help_title),
+        body = stringResource(Res.string.tutorial_step_help_body),
+        tip = stringResource(Res.string.tutorial_step_help_tip),
+    ),
+)
+
+@Composable
+private fun TutorialStepCard(number: Int, step: TutorialStep, onLogin: () -> Unit) {
     Surface(
         shape = RoundedCornerShape(18.dp),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -159,12 +240,12 @@ private fun TutorialStepCard(number: Int, step: CoreTutorialStep, onLogin: () ->
                     )
                 }
             }
-            step.action?.takeIf { it.id == "forum_login" }?.let { action ->
+            step.actionLabel?.let { label ->
                 TextButton(
                     onClick = onLogin,
                     modifier = Modifier.padding(top = 2.dp),
                 ) {
-                    Text(action.label)
+                    Text(label)
                 }
             }
         }

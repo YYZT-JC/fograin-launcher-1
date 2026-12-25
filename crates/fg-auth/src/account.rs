@@ -19,7 +19,7 @@ use std::{
 use fg_core::{Error, ErrorKind, Result, now_ms, write_atomic};
 use serde::{Deserialize, Serialize};
 
-use crate::offline::{AccountKind, OfflineAccount};
+use crate::offline::{AccountKind, OfflineAccount, validate_name};
 use crate::session::{AuthSession, AuthlibInjector};
 use crate::yggdrasil::{AuthResponse, YggdrasilClient, YggdrasilProfile, YggdrasilServer};
 
@@ -318,7 +318,7 @@ impl AccountStore {
     pub fn load_or_default(root: &Path, fallback_name: &str) -> Result<Self> {
         let mut store = Self::load(root)?;
         if store.accounts.is_empty() {
-            let name = if crate::moderation::validate_game_name(root, fallback_name).is_ok() {
+            let name = if validate_name(fallback_name).is_ok() {
                 fallback_name
             } else {
                 "Steve"
@@ -417,7 +417,6 @@ impl AccountStore {
     ///
     /// See [`OfflineAccount::new`].
     pub fn add_offline(&mut self, name: &str) -> Result<&Account> {
-        crate::moderation::validate_game_name(&self.root, name)?;
         let account = Account::offline(name)?;
         let id = account.id.clone();
         if self.account(&id).is_none() {
@@ -438,34 +437,46 @@ impl AccountStore {
     ///
     /// # Errors
     ///
-    /// Returns account validation or moderation errors when the name is
-    /// rejected.
+    /// Returns [`ErrorKind::InvalidInput`] for an invalid name or a
+    /// non-offline target, or [`ErrorKind::NotFound`] when `id` does not name
+    /// an existing account.
     pub fn replace_offline(&mut self, id: Option<&str>, name: &str) -> Result<&Account> {
-        crate::moderation::validate_game_name(&self.root, name)?;
         let replacement = Account::offline(name)?;
         let new_id = replacement.id.clone();
 
-        let target_index = id
-            .and_then(|wanted| {
-                self.accounts
+        let target_index = match id {
+            Some(wanted) => {
+                let index = self
+                    .accounts
                     .iter()
                     .position(|account| account.id == wanted)
-            })
-            .or_else(|| {
-                self.selected_id
-                    .as_deref()
-                    .and_then(|selected| {
-                        self.accounts
-                            .iter()
-                            .position(|account| account.id == selected)
-                    })
-                    .filter(|index| self.accounts[*index].kind == AccountKind::Offline)
-            })
-            .or_else(|| {
-                self.accounts
-                    .iter()
-                    .position(|account| account.kind == AccountKind::Offline)
-            });
+                    .ok_or_else(|| {
+                        Error::new(ErrorKind::NotFound, "error.auth.account_not_found")
+                    })?;
+                if self.accounts[index].kind != AccountKind::Offline {
+                    return Err(Error::with_detail(
+                        ErrorKind::InvalidInput,
+                        "error.auth.kind_mismatch",
+                        format!("account {wanted} is {:?}", self.accounts[index].kind),
+                    ));
+                }
+                Some(index)
+            }
+            None => self
+                .selected_id
+                .as_deref()
+                .and_then(|selected| {
+                    self.accounts
+                        .iter()
+                        .position(|account| account.id == selected)
+                })
+                .filter(|index| self.accounts[*index].kind == AccountKind::Offline)
+                .or_else(|| {
+                    self.accounts
+                        .iter()
+                        .position(|account| account.kind == AccountKind::Offline)
+                }),
+        };
 
         let existing_new = self
             .accounts
@@ -889,6 +900,33 @@ mod tests {
         store.add_offline("Steve").expect("add again");
         assert_eq!(store.accounts().len(), 1);
         assert_eq!(store.selected_id(), Some(first.as_str()));
+    }
+
+    #[test]
+    fn replace_offline_requires_an_existing_offline_target() {
+        let temp = tempfile::tempdir().expect("tempdir");
+        let mut store = AccountStore::load(temp.path()).expect("store");
+        let steve = store.add_offline("Steve").expect("Steve").id.clone();
+
+        let renamed = store.replace_offline(Some(&steve), "Alex").expect("rename");
+        let renamed_id = renamed.id.clone();
+        assert_eq!(renamed.name, "Alex");
+        assert_eq!(store.accounts().len(), 1);
+        assert_eq!(store.selected_id(), Some(renamed_id.as_str()));
+
+        let missing = store
+            .replace_offline(Some("missing"), "Alex")
+            .expect_err("missing target");
+        assert_eq!(missing.message_key, "error.auth.account_not_found");
+
+        let mut yggdrasil = Account::offline("Notch").expect("offline");
+        yggdrasil.kind = AccountKind::Yggdrasil;
+        let id = yggdrasil.id.clone();
+        store.accounts.push(yggdrasil);
+        let mismatch = store
+            .replace_offline(Some(&id), "Alex")
+            .expect_err("non-offline target");
+        assert_eq!(mismatch.message_key, "error.auth.kind_mismatch");
     }
 
     #[test]

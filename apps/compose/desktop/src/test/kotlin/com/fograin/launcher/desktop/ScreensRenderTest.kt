@@ -23,8 +23,6 @@ import com.fograin.launcher.platform.CoreContentInstallItem
 import com.fograin.launcher.platform.CoreExportSection
 import com.fograin.launcher.platform.CoreModpack
 import com.fograin.launcher.platform.CorePackFile
-import com.fograin.launcher.platform.CoreTutorialGuide
-import com.fograin.launcher.platform.CoreTutorialStep
 import com.fograin.launcher.platform.platformServices
 import com.fograin.launcher.settings.ThemeMode
 import com.fograin.launcher.ui.AppDestination
@@ -64,29 +62,7 @@ class ScreensRenderTest {
         val base = model.state.value
         val tutorialState = base.copy(
             destination = AppDestination.HOME,
-            tutorial = TutorialUiState(
-                open = true,
-                guide = CoreTutorialGuide(
-                    language = "zh-Hans",
-                    title = "新手使用教程",
-                    subtitle = "六步快速开始你的 Minecraft 之旅",
-                    finishLabel = "完成教程",
-                    steps = listOf(
-                        CoreTutorialStep(
-                            id = "download",
-                            title = "下载并安装游戏",
-                            body = "在主页点击“下载游戏”，选择 Minecraft 版本与加载器后开始安装。",
-                            tip = "安装过程中可以在下载队列查看进度、暂停或取消任务。",
-                        ),
-                        CoreTutorialStep(
-                            id = "java",
-                            title = "准备 Java 运行时",
-                            body = "启动器会自动查找系统中的 Java，缺少时下载托管运行时。",
-                            tip = "打开“设置 → Java”可以查看或手动指定 Java。",
-                        ),
-                    ),
-                ),
-            ),
+            tutorial = TutorialUiState(open = true),
         )
         model.openJavaSettings()
         val javaPage = model.state.value
@@ -433,6 +409,7 @@ class ScreensRenderTest {
             ),
             "diagnostics" to compactDiagnostics,
             "instance-detail-datapacks" to compactDatapacks,
+            "tutorial-sheet" to base.copy(tutorial = TutorialUiState(open = true)),
         )
 
         pages.forEach { (name, state) ->
@@ -450,6 +427,20 @@ class ScreensRenderTest {
         landscapeOutput.toFile().writeBytes(landscape)
         println("FOGRAIN_COMPACT_PNG_landscape-instance-detail=$landscapeOutput")
         assertTrue(landscape.size > 6_000, "landscape instance detail rendered too small")
+
+        val tutorialLandscape = render(
+            model,
+            base.copy(tutorial = TutorialUiState(open = true)),
+            width = 900,
+            height = 420,
+        )
+        val tutorialLandscapeOutput = Files.createTempFile(
+            "fograin-compact-landscape-tutorial-",
+            ".png",
+        )
+        tutorialLandscapeOutput.toFile().writeBytes(tutorialLandscape)
+        println("FOGRAIN_COMPACT_PNG_landscape-tutorial=$tutorialLandscapeOutput")
+        assertTrue(tutorialLandscape.size > 6_000, "landscape tutorial rendered too small")
     }
 
     @Test

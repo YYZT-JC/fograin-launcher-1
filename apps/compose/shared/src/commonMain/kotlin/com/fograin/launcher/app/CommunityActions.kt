@@ -52,7 +52,11 @@ class CommunityActions(private val model: AppModel) {
 
     private fun nowMillis(): Long = Clock.System.now().toEpochMilliseconds()
 
-    /** Sends the active community user ID to the Rust core, or clears it on logout. */
+    /**
+     * Caches the community user ID after a fresh login and clears it on
+     * logout. Restored sessions keep whatever was stored, so an upgrade does
+     * not change existing offline launches before the user confirms it.
+     */
     private fun syncCommunityIdentity(user: CommunityUser?) {
         val id = user?.id.orEmpty()
         model.scope.launch {
@@ -109,7 +113,6 @@ class CommunityActions(private val model: AppModel) {
                         ),
                     )
                 }
-                syncCommunityIdentity(session.user)
                 model.scope.launch { validateSession(session) }
             }
         }
@@ -129,7 +132,6 @@ class CommunityActions(private val model: AppModel) {
                     ),
                 )
             }
-            syncCommunityIdentity(user)
         } catch (error: CancellationException) {
             throw error
         } catch (error: Throwable) {

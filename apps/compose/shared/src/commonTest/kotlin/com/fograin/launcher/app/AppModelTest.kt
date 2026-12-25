@@ -134,10 +134,7 @@ class AppModelTest {
 
         model.tutorial.open()
         runCurrent()
-        val tutorial = model.state.value.tutorial
-        assertTrue(tutorial.open)
-        val guide = assertNotNull(tutorial.guide)
-        assertEquals("下载并安装游戏", guide.steps.first().title)
+        assertTrue(model.state.value.tutorial.open)
         assertTrue(model.canGoBack())
 
         model.back()

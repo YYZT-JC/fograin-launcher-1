@@ -294,7 +294,6 @@ impl Service {
         username: Option<&str>,
     ) -> Result<AuthSession> {
         if let Some(username) = username.map(str::trim).filter(|name| !name.is_empty()) {
-            fg_auth::moderation::validate_game_name(&self.root, username)?;
             return Ok(AuthSession::offline(&OfflineAccount::new(username)?));
         }
 
@@ -321,9 +320,8 @@ impl Service {
                 let config = self.config()?;
                 if config.general.default_display_account == fg_core::DisplayAccount::Community {
                     let community_id = config.general.community_id.trim();
-                    if !community_id.is_empty() {
-                        fg_auth::moderation::validate_game_name(&self.root, community_id)?;
-                        return Ok(AuthSession::offline(&OfflineAccount::new(community_id)?));
+                    if let Ok(offline) = OfflineAccount::new(community_id) {
+                        return Ok(AuthSession::offline(&offline));
                     }
                 }
                 account.session(None)

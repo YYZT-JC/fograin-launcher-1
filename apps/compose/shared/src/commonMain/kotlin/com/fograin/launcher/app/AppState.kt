@@ -41,7 +41,6 @@ import com.fograin.launcher.platform.CoreModpackExport
 import com.fograin.launcher.platform.CoreNetworkSettings
 import com.fograin.launcher.platform.CorePlanPreview
 import com.fograin.launcher.platform.CoreSettings
-import com.fograin.launcher.platform.CoreTutorialGuide
 import com.fograin.launcher.platform.CoreVersionEntry
 import com.fograin.launcher.platform.ReleaseInfo
 import com.fograin.launcher.platform.CoreWorld
@@ -681,10 +680,9 @@ data class HomeProfile(
     val isCommunity: Boolean,
 )
 
-/** Beginner guide sheet state; the guide itself comes from the Rust core. */
+/** Beginner guide sheet visibility. Its copy comes from Compose resources. */
 data class TutorialUiState(
     val open: Boolean = false,
-    val guide: CoreTutorialGuide? = null,
 )
 
 /** Everything the Compose shell renders. */

@@ -529,11 +529,10 @@ fun FograinApp(
     }
 
     AnimatedSheetHost(
-        value = state.tutorial.takeIf { it.open }?.guide,
+        value = state.tutorial.takeIf { it.open },
         onDismissRequest = model.tutorial::close,
-    ) { guide ->
+    ) {
         TutorialSheet(
-            guide = guide,
             onClose = model.tutorial::close,
             onLogin = {
                 model.tutorial.close()
