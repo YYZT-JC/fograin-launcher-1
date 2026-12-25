@@ -248,6 +248,14 @@ class ScreensRenderTest {
             "account-offline-sheet" to base.copy(
                 account = base.account.copy(open = true, stage = AccountStage.OFFLINE),
             ),
+            "account-offline-rename-sheet" to base.copy(
+                account = base.account.copy(
+                    open = true,
+                    stage = AccountStage.OFFLINE,
+                    editingOfflineId = base.account.accounts.firstOrNull { it.kind == "offline" }?.id,
+                ),
+            ),
+            "community-name-prompt" to base.copy(offlineNamePrompt = "Community1"),
             "account-yggdrasil-sheet" to base.copy(
                 account = base.account.copy(open = true, stage = AccountStage.YGGDRASIL),
             ),
