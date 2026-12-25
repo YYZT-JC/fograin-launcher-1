@@ -29,62 +29,24 @@ fn app_snapshot_reports_counts() {
 }
 
 #[test]
-fn community_identity_and_offline_replacement_follow_the_setting() {
+fn offline_replacement_renames_the_selected_account() {
     let (_dir, service) = fixture();
     service.block_on(async {
         service
             .rpc("accounts.addOffline", json!({ "name": "Steve" }))
             .await
             .expect("offline account");
-        service
-            .rpc("community.identity.set", json!({ "id": "Community1" }))
-            .await
-            .expect("community id");
-        service
-            .rpc(
-                "settings.set",
-                json!({ "defaultDisplayAccount": "community" }),
-            )
-            .await
-            .expect("setting");
-        let session = service
-            .resolve_auth_session(None, None)
-            .await
-            .expect("launch session");
-        assert_eq!(session.name(), "Community1");
-
         let replaced = service
             .rpc("accounts.replaceOffline", json!({ "name": "Community1" }))
             .await
             .expect("replace offline");
         assert_eq!(replaced["account"]["name"], json!("Community1"));
-    });
-}
 
-#[test]
-fn invalid_community_name_falls_back_to_the_offline_account() {
-    let (_dir, service) = fixture();
-    service.block_on(async {
-        service
-            .rpc("accounts.addOffline", json!({ "name": "Steve" }))
-            .await
-            .expect("offline account");
-        service
-            .rpc("community.identity.set", json!({ "id": "ab" }))
-            .await
-            .expect("community id");
-        service
-            .rpc(
-                "settings.set",
-                json!({ "defaultDisplayAccount": "community" }),
-            )
-            .await
-            .expect("setting");
         let session = service
             .resolve_auth_session(None, None)
             .await
-            .expect("fallback session");
-        assert_eq!(session.name(), "Steve");
+            .expect("launch session");
+        assert_eq!(session.name(), "Community1");
     });
 }
 

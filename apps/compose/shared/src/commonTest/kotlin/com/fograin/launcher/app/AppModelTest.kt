@@ -142,7 +142,7 @@ class AppModelTest {
     }
 
     @Test
-    fun communityNamePromptReplacesOfflineNameAndSwitchesSource() = runTest {
+    fun communityNamePromptReplacesOfflineNameOnly() = runTest {
         val core = FakeCore()
         val model = AppModel.create(
             core = core,
@@ -161,8 +161,40 @@ class AppModelTest {
         runCurrent()
 
         assertNull(model.state.value.offlineNamePrompt)
+        assertEquals(
+            com.fograin.launcher.settings.DefaultDisplayAccount.LAUNCHER,
+            model.state.value.defaultDisplayAccount,
+        )
         assertTrue(core.rpcCalls.contains("accounts.replaceOffline"))
-        assertTrue(core.rpcCalls.contains("settings.set"))
+        assertFalse(core.rpcCalls.contains("settings.set"))
+    }
+
+    @Test
+    fun dismissingCommunityNamePromptLeavesTheOfflineNameAlone() = runTest {
+        val core = FakeCore()
+        val model = AppModel.create(
+            core = core,
+            platform = FakePlatform().services,
+            scope = backgroundScope,
+        )
+        runCurrent()
+        model.setState {
+            it.copy(
+                offlineNamePrompt = "Community1",
+                defaultDisplayAccount = com.fograin.launcher.settings.DefaultDisplayAccount.LAUNCHER,
+            )
+        }
+
+        model.account.dismissCommunityNamePrompt()
+        runCurrent()
+
+        assertNull(model.state.value.offlineNamePrompt)
+        assertEquals(
+            com.fograin.launcher.settings.DefaultDisplayAccount.LAUNCHER,
+            model.state.value.defaultDisplayAccount,
+        )
+        assertFalse(core.rpcCalls.contains("accounts.replaceOffline"))
+        assertFalse(core.rpcCalls.contains("settings.set"))
     }
 
     @Test

@@ -29,8 +29,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.put
 
 @OptIn(ExperimentalTime::class)
 class CommunityActions(private val model: AppModel) {
@@ -52,26 +50,11 @@ class CommunityActions(private val model: AppModel) {
 
     private fun nowMillis(): Long = Clock.System.now().toEpochMilliseconds()
 
-    /**
-     * Caches the community user ID after a fresh login and clears it on
-     * logout. Restored sessions keep whatever was stored, so an upgrade does
-     * not change existing offline launches before the user confirms it.
-     */
-    private fun syncCommunityIdentity(user: CommunityUser?) {
-        val id = user?.id.orEmpty()
-        model.scope.launch {
-            runCatching {
-                model.core.rpc(
-                    "community.identity.set",
-                    buildJsonObject { put("id", id) },
-                )
-            }
-        }
-    }
-
-    /** Asks once after a fresh login whether to reuse the community ID as the offline name. */
+    /** Asks after a fresh login whether to replace the offline name with the community ID. */
     private fun offerCommunityOfflineName(user: CommunityUser) {
-        val offline = model.state.value.account.accounts.firstOrNull { it.kind == "offline" }
+        val account = model.state.value.account
+        val offline = account.selected?.takeIf { it.kind == "offline" }
+            ?: account.accounts.firstOrNull { it.kind == "offline" }
         if (offline == null || offline.name == user.id) return
         model.setState { it.copy(offlineNamePrompt = user.id) }
     }
@@ -102,7 +85,6 @@ class CommunityActions(private val model: AppModel) {
                     )
                 }
                 model.showNotice("社区权限已更新，请重新登录", Notice.Tone.INFO)
-                syncCommunityIdentity(null)
             } else {
                 token = session.token
                 model.setState {
@@ -334,7 +316,6 @@ class CommunityActions(private val model: AppModel) {
             )
         }
         model.showNotice("已登录 Crystelf Lab 社区", Notice.Tone.SUCCESS)
-        syncCommunityIdentity(user)
         offerCommunityOfflineName(user)
         if (model.state.value.destination == com.fograin.launcher.ui.AppDestination.COMMUNITY) {
             refresh()
@@ -373,7 +354,6 @@ class CommunityActions(private val model: AppModel) {
                 offlineNamePrompt = null,
             )
         }
-        syncCommunityIdentity(null)
         if (currentToken != null) {
             model.scope.launch {
                 runCatching { api.revokeToken(currentToken) }
@@ -401,7 +381,6 @@ class CommunityActions(private val model: AppModel) {
                 offlineNamePrompt = null,
             )
         }
-        syncCommunityIdentity(null)
         if (showNotice) {
             model.showNotice("社区登录已过期，请重新登录", Notice.Tone.WARNING)
         }

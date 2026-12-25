@@ -510,7 +510,6 @@ impl Service {
             "gameConfig.set" => self.game_config_set(&params).await,
             "tutorial.get" => self.tutorial_get(),
             "tutorial.complete" => self.tutorial_complete(),
-            "community.identity.set" => self.community_identity_set(&params),
 
             "accounts.list" => self.accounts_list(),
             "accounts.addOffline" => self.accounts_add_offline(&params),

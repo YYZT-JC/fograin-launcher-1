@@ -16,26 +16,6 @@ impl Service {
         Ok(settings_json(&self.config()?))
     }
 
-    /// Caches the community user ID used by offline launches when the
-    /// "community ID" name source is selected. An empty ID clears it.
-    pub(super) fn community_identity_set(&self, params: &Value) -> Result<Value> {
-        let id = params
-            .get("id")
-            .map(as_string)
-            .unwrap_or_default()
-            .trim()
-            .to_string();
-        let mut config = self.config()?;
-        if config.general.community_id != id {
-            config.general.community_id = id.clone();
-            config::write_config(&self.root, &config)?;
-        }
-        Ok(json!({
-            "communityId": id,
-            "snapshot": crate::SettingsSnapshot::at(&self.root),
-        }))
-    }
-
     pub(super) async fn settings_set(&self, params: &Value) -> Result<Value> {
         let fields = params
             .as_object()

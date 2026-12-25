@@ -316,16 +316,7 @@ impl Service {
         };
 
         match account.kind {
-            AccountKind::Offline => {
-                let config = self.config()?;
-                if config.general.default_display_account == fg_core::DisplayAccount::Community {
-                    let community_id = config.general.community_id.trim();
-                    if let Ok(offline) = OfflineAccount::new(community_id) {
-                        return Ok(AuthSession::offline(&offline));
-                    }
-                }
-                account.session(None)
-            }
+            AccountKind::Offline => account.session(None),
             AccountKind::Yggdrasil => {
                 let refreshed = account.ensure_valid(&self.yggdrasil_client()?).await?;
                 {

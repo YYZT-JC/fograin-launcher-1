@@ -8,7 +8,6 @@ import com.fograin.launcher.resources.Res
 import com.fograin.launcher.resources.account_added_notice
 import com.fograin.launcher.resources.account_community_name_replaced_notice
 import com.fograin.launcher.resources.account_renamed_notice
-import com.fograin.launcher.settings.DefaultDisplayAccount
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.buildJsonObject
@@ -212,7 +211,6 @@ class AccountActions(private val model: AppModel) {
             )
             load()
             model.setState { it.copy(offlineNamePrompt = null) }
-            model.settings.setDefaultDisplayAccount(DefaultDisplayAccount.COMMUNITY)
             model.showNotice(
                 getString(Res.string.account_community_name_replaced_notice),
                 Notice.Tone.SUCCESS,
@@ -220,10 +218,9 @@ class AccountActions(private val model: AppModel) {
         }
     }
 
-    /** Keeps the current offline name and records the launcher account as the source. */
+    /** Keeps the current offline name unchanged. */
     fun dismissCommunityNamePrompt() {
         model.setState { it.copy(offlineNamePrompt = null) }
-        model.settings.setDefaultDisplayAccount(DefaultDisplayAccount.LAUNCHER)
     }
 
     /** Signs in to a third-party server; a multi-profile account moves to the picker. */
